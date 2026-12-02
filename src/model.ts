@@ -36,6 +36,8 @@ export interface Goal {
   monthlyStartMonth?: string
 }
 export interface MonthlySummary { month: string; incomeCents: number; expenseCents: number; note: string }
+export type BodyMetric = 'weight' | 'chest' | 'waist' | 'hips' | 'leftThigh' | 'rightThigh' | 'leftCalf' | 'rightCalf'
+export interface BodyRecord { date: string; values: Partial<Record<BodyMetric, number>> }
 export interface AccountSnapshot { accountId: string | null; name: string; date: string; balanceCents: number }
 export interface AccountSettlement {
   from: string; to: string; openingCents: number; closingCents: number; incomeCents: number
@@ -92,6 +94,7 @@ export interface Journal {
   accountSettlements?: AccountSettlement[]
   lastBookkeepingDay?: string
   financialPlan?: FinancialPlan
+  bodyRecords?: BodyRecord[]
 }
 export const categories: Record<Category, { label: string; color: string; light: string; icon: string }> = {
   life: { label: '生活', color: '#a86d48', light: '#f2e7dc', icon: 'sun' },
@@ -121,6 +124,7 @@ export function isUneditedSample(journal: Journal): boolean {
     && !journal.accountSettlements?.length
     && !journal.lastBookkeepingDay
     && !journal.financialPlan
+    && !journal.bodyRecords?.length
 }
 
 export function seedJournal(): Journal {

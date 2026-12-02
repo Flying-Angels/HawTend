@@ -5,6 +5,7 @@ import { isAssetAccounts, validFundDetails } from '../assets.ts'
 import { validGoalDetails } from '../goals.ts'
 import { isFinancialPlan } from '../cashflow.ts'
 import { isAccountSnapshots, isAccountSettlements } from '../account-ledger.ts'
+import { isBodyRecords } from '../body.ts'
 
 const legacyCategories = ['life', 'growth', 'travel', 'health']
 const themes = new Set(['paper', 'forest', 'dusk'])
@@ -40,6 +41,7 @@ export function isJournal(value: unknown): value is Journal {
   if (value.accountSettlements !== undefined && !isAccountSettlements(value.accountSettlements)) return false
   if (value.lastBookkeepingDay !== undefined && !date(value.lastBookkeepingDay)) return false
   if (value.financialPlan !== undefined && !isFinancialPlan(value.financialPlan)) return false
+  if (value.bodyRecords !== undefined && !isBodyRecords(value.bodyRecords)) return false
   const accountIds = new Set(value.accounts === undefined ? [] : value.accounts.map(a => a.id))
   const categories = new Set(value.categories === undefined ? legacyCategories : value.categories.map(c => c.id))
   return records(value.moments, row => text(row.title) && date(row.date) && text(row.category) && categories.has(row.category)

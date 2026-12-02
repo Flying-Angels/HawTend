@@ -13,6 +13,7 @@ export function Icon({ name, size = 20, style, className }: { name: string; size
     flag: <><path d="M5 22V3c4-3 9 3 14 0v10c-5 3-10-3-14 0" /></>,
     wallet: <><path d="M20 7V4H5a2 2 0 0 0 0 4h15v12H5a2 2 0 0 1-2-2V6" /><path d="M20 11h-5v5h5" /><path d="M17 13.5h.01" /></>,
     plus: <path d="M12 4v16M4 12h16" />,
+    body: <><circle cx="12" cy="4" r="2" /><path d="M5 10 12 8l7 2M12 8v7m-4 7 4-7 4 7" /></>,
     arrow: <path d="M4 12h15m-5-5 5 5-5 5" />,
     chevron: <path d="m9 5 7 7-7 7" />,
     close: <path d="m6 6 12 12M6 18 18 6" />,

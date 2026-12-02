@@ -14,7 +14,7 @@ declare global {
 export const isDesktop = () => window.__HAWTEND_DESKTOP__ === true && !!window.chrome?.webview
 export function desktopTheme(theme: Journal['theme']) { if (isDesktop()) window.chrome!.webview!.postMessage({ type: 'theme', theme }) }
 export function blankJournal(journal: Journal) {
-  return !journal.moments.length && !journal.goals.length && !journal.funds.length && !journal.monthlySummaries?.length && !journal.accounts?.length && !journal.accountSnapshots?.length && !journal.accountSettlements?.length
+  return !journal.moments.length && !journal.goals.length && !journal.funds.length && !journal.monthlySummaries?.length && !journal.accounts?.length && !journal.accountSnapshots?.length && !journal.accountSettlements?.length && !journal.bodyRecords?.length
 }
 
 // Import is deliberately initiated and confirmed by the user. Nothing reads the
@@ -67,7 +67,7 @@ export function DesktopContinuity({ journal, busy, sample, save, exportData }: {
         <p>1. 打开旧手账，点击“导出旧手账 JSON”。</p><button className="quiet-button" disabled={busy || reading || saving} onClick={() => window.chrome!.webview!.postMessage({ type: 'legacy-open' })}>打开旧手账<Icon name="arrow" size={15} /></button>
         <p>2. 回到这个窗口，选择刚才导出的文件。</p><button className="quiet-button" disabled={busy || reading || saving} onClick={() => input.current?.click()}><Icon name="download" size={15} />{reading ? '正在读取…' : '选择手账 JSON'}</button>
         <input ref={input} type="file" accept=".json,application/json" hidden aria-label="选择旧手账文件" onChange={e => void choose(e.target.files?.[0])} />
-        {candidate && <div className="continuity-confirm"><p>这份手账有 {candidate.journal.moments.length} 个日子、{candidate.journal.goals.length} 个心愿、{candidate.journal.funds.length} 笔资金、{candidate.journal.monthlySummaries?.length ?? 0} 个月的收支。确认后会保存到此窗口。</p><button className="primary-button" disabled={busy || saving} onClick={() => void confirm()}>{saving ? '正在收好…' : '确认接续这份手账'}</button></div>}
+        {candidate && <div className="continuity-confirm"><p>这份手账有 {candidate.journal.moments.length} 个日子、{candidate.journal.goals.length} 个心愿、{candidate.journal.funds.length} 笔资金、{candidate.journal.monthlySummaries?.length ?? 0} 个月的收支、{candidate.journal.bodyRecords?.length ?? 0} 次身体测量。确认后会保存到此窗口。</p><button className="primary-button" disabled={busy || saving} onClick={() => void confirm()}>{saving ? '正在收好…' : '确认接续这份手账'}</button></div>}
         {error && <p className="form-error" role="alert">{error}</p>}
       </div>}
     </div><div className="continuity-actions">{!expanded && <button className="primary-button" disabled={busy} onClick={() => setExpanded(true)}>接续旧手账<Icon name="arrow" size={15} /></button>}<button className="text-button" disabled={reading || saving} onClick={dismiss}>{expanded ? '稍后接续' : '从空白开始'}</button></div>
