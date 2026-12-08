@@ -13,6 +13,7 @@ import type { PlanningProps } from './IncomePlanning'
 import { GoalForm } from './GoalForm'
 import { goalBudgetLabel, goalStatus, goalStatuses } from './goals'
 import { readJournal, writeJournal } from './storage'
+import { JournalHistory } from './JournalHistory'
 import { MAX_TIMELINE_MONTH, MIN_TIMELINE_MONTH, centeredTimelineRange, lastTimelineMonth, monthAt, monthIndex, monthsForZoom, timelineBounds, timelineMarks, timelinePeriodLabel, timelineRange, timelineSpanLabel, zoomForMonths } from './timeline-range'
 import type { TimelineRange } from './timeline-range'
 import { MonthRangeEditor } from './MonthRangeEditor'
@@ -53,7 +54,7 @@ const navItems = [
   { id: 'planning', label: '未来规划', short: '规划', icon: 'sprout' },
 ] as const
 type Page = typeof navItems[number]['id']
-type Panel = { type: 'moment'; item: Moment; fresh?: boolean; draft?: MomentDraft } | { type: 'goal'; item: Goal; fresh?: boolean } | { type: 'fund'; item: Fund; fresh?: boolean } | { type: 'valuation'; item: Fund } | { type: 'settings' } | { type: 'new' } | { type: 'drafts' } | { type: 'bookkeeping-reminder' }
+type Panel = { type: 'moment'; item: Moment; fresh?: boolean; draft?: MomentDraft } | { type: 'goal'; item: Goal; fresh?: boolean } | { type: 'fund'; item: Fund; fresh?: boolean } | { type: 'valuation'; item: Fund } | { type: 'settings' } | { type: 'history' } | { type: 'new' } | { type: 'drafts' } | { type: 'bookkeeping-reminder' }
   | { type: 'cluster'; items: { kind: 'moment' | 'goal'; item: Moment | Goal }[] }
 type Status = 'loading' | 'saved' | 'saving' | 'failed'
 
@@ -284,6 +285,7 @@ export default function App() {
     const opened = (event: MessageEvent) => {
       if (event.data?.type !== 'app-opened') return
       openedDay.current = localDay(); setOpenCount(count => count + 1)
+      window.dispatchEvent(new Event('hawtend-ledger-opened'))
     }
     bridge.addEventListener('message', opened)
     return () => bridge.removeEventListener('message', opened)
@@ -335,7 +337,7 @@ export default function App() {
     }
     saving.current = true; setStatus('saving')
     try {
-      await writeJournal(next)
+      await writeJournal(next, undefined, message)
       personalJournal.current = next
       if (allowUndo) setUndo(journal)
       setJournal(next); setStatus('saved'); setToast(message); if (close) setPanel(null); return true
@@ -355,7 +357,7 @@ export default function App() {
   }
   const savePlan = (financialPlan: FinancialPlan) => change({ ...journal, financialPlan }, '规划假设已保存，账单与余额不变', false)
   const saveMonthly = (summary: MonthlySummary) => change({ ...journal, lastBookkeepingDay: localDay(), monthlySummaries: [...(journal.monthlySummaries ?? []).filter(s => s.month !== summary.month), summary] }, '这个月的收支已收好', false)
-  const saveBalance = (update: AccountUpdate) => change(applyAccountUpdate(journal, update, localDay()), '这个账户的余额已保存', false)
+  const saveBalance = (update: AccountUpdate) => change(applyAccountUpdate(journal, update, localDay()), `${journal.accounts?.find(a => a.id === update.accountId)?.name ?? '暂未归到账户'} · ${update.date} 余额已保存`, false)
   const saveOpening = (update: OpeningUpdate) => change(applyOpeningUpdate(journal, update, localDay()), '期初余额已保存，当前余额不变', false)
   const importBalances = (date: string) => {
     const next = applyRecordedBalances(journal, date, localDay())
@@ -428,11 +430,12 @@ export default function App() {
           <BalanceHistory journal={journal} />
           <AccountLedger
             key={ledgerLaunch?.count}
-            journal={journal} today={today} startDate={ledgerLaunch?.date} busy={disabled}
+            journal={journal} today={today} busy={disabled}
             saveBalance={saveBalance} saveOpening={saveOpening} importBalances={importBalances}
             saveSettlement={saveSettlement} saveAccounts={saveAccounts}
             addAsset={newFund} editAsset={item => setPanel({ type: 'fund', item })}
             openMonthly={() => setAccountView('monthly')}
+            openHistory={() => setPanel({ type: 'history' })}
           />
         </>}
         {accountView === 'monthly' && <MonthlyLedger
@@ -453,7 +456,7 @@ export default function App() {
       <footer className="page-footer"><span>HawTend · 好好生活，慢慢记录</span><button onClick={() => setPanel({ type: 'settings' })} className="text-button">本地原型 · 云同步未连接<Icon name="cloud" size={15} /></button></footer>
       </div></main>
     <nav className="mobile-nav" aria-label="手机主要导航">{navItems.map(n => <button key={n.id} className={page === n.id ? 'active' : ''} aria-current={page === n.id ? 'page' : undefined} onClick={() => navigate(n.id)}><Icon name={n.icon} size={21} /><span>{n.short}</span></button>)}</nav>
-    {panel && <Modal small={panel.type === 'bookkeeping-reminder'} title={panel.type === 'moment' ? panel.fresh ? '记下一个日子' : '回到那一天' : panel.type === 'goal' ? panel.fresh ? '给未来一个心愿' : '慢慢靠近这个心愿' : panel.type === 'fund' ? panel.fresh ? '给积蓄一个位置' : '安排这笔积蓄' : panel.type === 'valuation' ? '记下这次市值变化' : panel.type === 'settings' ? '把手账调成喜欢的样子' : panel.type === 'drafts' ? '留待续写的日子' : panel.type === 'bookkeeping-reminder' ? '有空更新一下账户余额' : panel.type === 'cluster' ? '这一段，发生了这些事' : '这一刻，想记下什么？'} subtitle={panel.type === 'moment' ? '事情与感想，分别收藏。' : panel.type === 'new' ? '一个已经发生的日子，或一个正在期待的未来。' : undefined} close={closePanel}>
+    {panel && <Modal small={panel.type === 'bookkeeping-reminder'} title={panel.type === 'moment' ? panel.fresh ? '记下一个日子' : '回到那一天' : panel.type === 'goal' ? panel.fresh ? '给未来一个心愿' : '慢慢靠近这个心愿' : panel.type === 'fund' ? panel.fresh ? '给积蓄一个位置' : '安排这笔积蓄' : panel.type === 'valuation' ? '记下这次市值变化' : panel.type === 'history' ? '修改历史与恢复' : panel.type === 'settings' ? '把手账调成喜欢的样子' : panel.type === 'drafts' ? '留待续写的日子' : panel.type === 'bookkeeping-reminder' ? '有空更新一下账户余额' : panel.type === 'cluster' ? '这一段，发生了这些事' : '这一刻，想记下什么？'} subtitle={panel.type === 'moment' ? '事情与感想，分别收藏。' : panel.type === 'new' ? '一个已经发生的日子，或一个正在期待的未来。' : undefined} close={closePanel}>
       {panel.type === 'cluster' && <div className="cluster-list">{panel.items.map(({ kind, item }) => <button key={item.id} onClick={() => setPanel(kind === 'moment' ? { type: 'moment', item: item as Moment } : { type: 'goal', item: item as Goal })}><CategoryTag category={item.category} /><span><strong>{item.title}</strong><small>{dateLabel(item.date)} · {kind === 'moment' ? importanceLabels[(item as Moment).importance] : '未来计划'}</small></span><Icon name="chevron" size={17} /></button>)}</div>}
       {sampleMode && panel.type !== 'settings' && <p className="notice">样例体验：这里的修改仅在本次浏览中保留，不会写入个人手账。</p>}
       {panel.type === 'moment' && <MomentForm key={panel.draft?.id ?? panel.item.id} item={panel.item} fresh={panel.fresh} save={saveMoment} sample={sampleMode} restored={panel.draft} closeGuard={closeGuard} refreshDrafts={refreshDrafts} />}
@@ -462,8 +465,9 @@ export default function App() {
       {panel.type === 'valuation' && <ValuationEditor key={panel.item.id} item={panel.item} save={saveFund} busy={disabled} />}
       {panel.type === 'bookkeeping-reminder' && <div className="editor bookkeeping-prompt"><p>距上次记账已经 {bookkeepingDays(journal.lastBookkeepingDay, today)} 天。今天有空的话，可以先更新一个账户。</p><div><button className="quiet-button" onClick={closePanel}>稍后再记</button><button className="primary-button" onClick={() => { closePanel(); setLedgerLaunch(previous => ({ date: today, count: (previous?.count ?? 0) + 1 })); setAccountView('ledger'); navigate('funds') }}>去记账<Icon name="arrow" size={15} /></button></div></div>}
       {panel.type === 'drafts' && <MomentDraftList drafts={drafts} resume={resumeDraft} refresh={refreshDrafts} />}
+      {panel.type === 'history' && <JournalHistory journal={journal} sample={sampleMode} busy={disabled} restore={row => change(row.journal, '已恢复历史版本，恢复前的手账也已备份', false)} />}
       {panel.type === 'new' && <div className="new-options">{!sampleMode && drafts.length > 0 && <button onClick={() => setPanel({ type: 'drafts' })}><span className="option-icon"><Icon name="edit" size={26} /></span><span><strong>继续写草稿</strong><small>{drafts.length} 篇日子已自动保存，等你续写</small></span><Icon name="arrow" size={19} /></button>}<button onClick={newMoment}><span className="option-icon"><Icon name="book" size={26} /></span><span><strong>值得记住的日子</strong><small>记录事情，也记录当时的心情</small></span><Icon name="arrow" size={19} /></button><button onClick={newGoal}><span className="option-icon blue"><Icon name="flag" size={26} /></span><span><strong>对未来的一个期待</strong><small>放上时间轴，慢慢计划与实现</small></span><Icon name="arrow" size={19} /></button></div>}
-      {panel.type === 'settings' && <div className="settings-panel"><p className="settings-intro">三种生活的底色，试试哪一种更像你。<br /><span>HawTend · 好好照料生活，也记录慢慢长大的自己。</span></p><div className="theme-options">{([{ id: 'paper', title: '暖纸手账', note: '纸色与鼠尾草绿，安静而有温度', colors: ['#f5f2eb', '#566958', '#c79265'] }, { id: 'forest', title: '森林笔记', note: '浅雾绿与深林色，清新、自然', colors: ['#edf1e9', '#41654f', '#94a881'] }, { id: 'dusk', title: '暮色日记', note: '浅燕麦与梅子色，柔软而内敛', colors: ['#f4eef0', '#805d70', '#c1949d'] }] as const).map(t => <button key={t.id} disabled={disabled} className={`theme-option ${journal.theme === t.id ? 'chosen' : ''}`} aria-pressed={journal.theme === t.id} onClick={() => change({ ...journal, theme: t.id }, '手账配色已保存到本机', false)}><span className="swatches">{t.colors.map(c => <i key={c} style={{ background: c }} />)}</span><strong>{t.title}</strong><span>{t.note}</span>{journal.theme === t.id && <Icon name="check" size={17} />}</button>)}</div><CategoryManager />{isDesktop() && !sampleMode && isBlank && <button className="quiet-button" disabled={disabled} onClick={() => { setPanel(null); setPage('home'); window.scrollTo(0, 0); window.dispatchEvent(new Event('hawtend-continue')) }}>接续以前的手账<Icon name="arrow" size={16} /></button>}<div className="settings-storage"><Icon name="book" size={25} /><div><h3>{sampleMode ? "正在体验样例手账" : "样例和你的手账，分别收藏"}</h3><p>新手账从空白开始。样例只用于体验，修改不会加入个人记录。</p><button className="text-button" disabled={disabled} onClick={switchSample}>{sampleMode ? "回到我的手账" : "查看样例手账"}<Icon name="arrow" size={16} /></button></div></div><div className="settings-storage"><Icon name="cloud" size={25} /><div><h3>这里是本地设计原型</h3><p>{isDesktop() ? "云同步尚未接入。编辑保存在这台电脑的独立手账空间，不会同步到另一台设备。可以导出文件留存。" : "云同步尚未接入。编辑仅存于当前浏览器，不会同步到另一台设备。浏览器清理可能删除本地内容，可以先导出留存。"}</p></div></div><button className="quiet-button export-button" onClick={exportData}><Icon name="download" size={18} />{sampleMode ? "导出样例手账 JSON" : "导出我的手账 JSON"}</button><p className="fine-print">账单导入、逐笔记账、数据恢复、账户登录与体检报告导入在后续分期实现。每月收支现已支持本机记录。请先用虚构内容体验流程。</p></div>}
+      {panel.type === 'settings' && <div className="settings-panel"><p className="settings-intro">三种生活的底色，试试哪一种更像你。<br /><span>HawTend · 好好照料生活，也记录慢慢长大的自己。</span></p><div className="theme-options">{([{ id: 'paper', title: '暖纸手账', note: '纸色与鼠尾草绿，安静而有温度', colors: ['#f5f2eb', '#566958', '#c79265'] }, { id: 'forest', title: '森林笔记', note: '浅雾绿与深林色，清新、自然', colors: ['#edf1e9', '#41654f', '#94a881'] }, { id: 'dusk', title: '暮色日记', note: '浅燕麦与梅子色，柔软而内敛', colors: ['#f4eef0', '#805d70', '#c1949d'] }] as const).map(t => <button key={t.id} disabled={disabled} className={`theme-option ${journal.theme === t.id ? 'chosen' : ''}`} aria-pressed={journal.theme === t.id} onClick={() => change({ ...journal, theme: t.id }, '手账配色已保存到本机', false)}><span className="swatches">{t.colors.map(c => <i key={c} style={{ background: c }} />)}</span><strong>{t.title}</strong><span>{t.note}</span>{journal.theme === t.id && <Icon name="check" size={17} />}</button>)}</div><CategoryManager />{isDesktop() && !sampleMode && isBlank && <button className="quiet-button" disabled={disabled} onClick={() => { setPanel(null); setPage('home'); window.scrollTo(0, 0); window.dispatchEvent(new Event('hawtend-continue')) }}>接续以前的手账<Icon name="arrow" size={16} /></button>}<div className="settings-storage"><Icon name="book" size={25} /><div><h3>{sampleMode ? "正在体验样例手账" : "样例和你的手账，分别收藏"}</h3><p>新手账从空白开始。样例只用于体验，修改不会加入个人记录。</p><button className="text-button" disabled={disabled} onClick={switchSample}>{sampleMode ? "回到我的手账" : "查看样例手账"}<Icon name="arrow" size={16} /></button></div></div><div className="settings-storage"><Icon name="cloud" size={25} /><div><h3>这里是本地设计原型</h3><p>{isDesktop() ? "云同步尚未接入。编辑保存在这台电脑的独立手账空间，不会同步到另一台设备。可以导出文件留存。" : "云同步尚未接入。编辑仅存于当前浏览器，不会同步到另一台设备。浏览器清理可能删除本地内容，可以先导出留存。"}</p></div></div><button className="quiet-button export-button" disabled={disabled || sampleMode} onClick={() => setPanel({ type: 'history' })}>修改历史与恢复</button><button className="quiet-button export-button" onClick={exportData}><Icon name="download" size={18} />{sampleMode ? "导出样例手账 JSON" : "导出我的手账 JSON"}</button><p className="fine-print">账单导入、逐笔记账、数据恢复、账户登录与体检报告导入在后续分期实现。每月收支现已支持本机记录。请先用虚构内容体验流程。</p></div>}
     </Modal>}
     {toast && <div className="toast" role="status"><Icon name="check" size={18} /><span>{toast}</span>{undo && <button onClick={async () => { const previous = undo; if (previous && await change(previous, '已撤销上一次修改', false, false)) setUndo(null) }}>撤销</button>}<button className="icon-button" aria-label="关闭保存提示" onClick={() => { setToast(''); setUndo(null) }}><Icon name="close" size={15} /></button></div>}
   </div></CategoryProvider>
