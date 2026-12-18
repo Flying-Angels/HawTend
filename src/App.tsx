@@ -117,7 +117,7 @@ function Timeline({ journal, compact = false, open, range, setRange, financial =
     measure(); const observer = new ResizeObserver(measure); observer.observe(el)
     return () => observer.disconnect()
   }, [compact])
-  const scrollTarget = useRef<string | null>(financial && Date.parse(today) >= timelineBounds(range).start && Date.parse(today) < timelineBounds(range).end ? today : null)
+  const scrollTarget = useRef<string | null>(!compact && Date.parse(today) >= timelineBounds(range).start && Date.parse(today) < timelineBounds(range).end ? today : null)
   const pan = useRef<{ x: number; left: number; moved: boolean } | null>(null)
   const items = [
     ...journal.moments.map(m => ({ kind: 'moment' as const, item: m })),
@@ -267,7 +267,7 @@ export default function App() {
   const [sampleMode, setSampleMode] = useState(false)
   const personalJournal = useRef<Journal>(emptyJournal())
   const [page, setPage] = useState<Page>('home')
-  const [sharedRange, setSharedRange] = useState<TimelineRange>(() => timelineRange(`${today.slice(0, 4)}-01`, 36))
+  const [sharedRange, setSharedRange] = useState<TimelineRange>(() => centeredTimelineRange(today, 2))
   const [financialVisible, setFinancialVisible] = useState(false)
   const [plan, setPlan] = useState<FinancialPlan>(() => financialDefaults(journal, today))
   useEffect(() => { setPlan(financialDefaults(journal, today)) }, [journal.financialPlan, journal.monthlySummaries, sampleMode, today])

@@ -3,7 +3,7 @@
 <img src="docs/assets/cover.png" alt="HawTend · 人生手账 — 照料生活，慢慢生长。" width="100%">
 
 <p>
-  <a href="https://github.com/Flying-Angels/HawTend/releases/latest"><img src="docs/assets/release.svg" alt="最新版本 v0.0.31" height="26"></a>
+  <a href="https://github.com/Flying-Angels/HawTend/releases/latest"><img src="docs/assets/release.svg" alt="最新版本 v0.0.32" height="26"></a>
   <a href="#get-started"><img src="docs/assets/windows.svg" alt="Windows x64 桌面版" height="26"></a>
   <a href="docs/使用指南.md#数据保存说明"><img src="docs/assets/local.svg" alt="记录保存在本机" height="26"></a>
 </p>
@@ -21,7 +21,7 @@
 </div>
 
 > [!NOTE]
-> 当前为 **v0.0.31 本地原型**。Windows 版可直接运行，个人记录保存在本机；iPhone 在线版与云同步仍在计划中。
+> 当前为 **v0.0.32 本地原型**。Windows 版可直接运行，个人记录保存在本机；iPhone 在线版与云同步仍在计划中。
 
 ![我的手账：近期日子、心愿与生活概览，使用应用内虚构样例](docs/assets/overview.png)
 
@@ -32,7 +32,7 @@
 | 板块 · 点击查看操作说明 | 在这里做什么 |
 | --- | --- |
 | [📖 **日子与感想**](docs/使用指南.md#草稿自动保存与续写) | 记录事情与心情，支持 Markdown / LaTeX，草稿随输入自动暂存 |
-| [🌿 **人生时间轴**](docs/使用指南.md#调整时间轴跨度) | 把过去的大事和未来的心愿连起来，从 **1 个月到 100 年**自由浏览 |
+| [🌿 **人生时间轴**](docs/使用指南.md#调整时间轴跨度) | 默认展开近期 **2 个月**，把过去的大事和未来的心愿连起来，从 **1 个月到 100 年**自由浏览 |
 | [🚩 **心愿与目标**](docs/使用指南.md#心愿与预算) | 记下想做的事、期待的日期，以及一次性或持续投入的预算 |
 | [🧍 **身体记录**](docs/使用指南.md#身体测量与变化曲线) | 跟着人体图记录体重、胸腰臀围和左右腿围，回看各项变化曲线 |
 | [👛 **账户与记账**](docs/使用指南.md#按账户记账与-25-天提醒) | 分别更新银行、支付平台的余额，查看总额曲线，核对区间收支 |
@@ -76,7 +76,7 @@
 
 ### Windows：下载 → 解压 → 打开
 
-1. 到 **[最新版本下载页](https://github.com/Flying-Angels/HawTend/releases/latest)**，在 Assets 中下载 `HawTend-v0.0.31-windows.zip`。
+1. 到 **[最新版本下载页](https://github.com/Flying-Angels/HawTend/releases/latest)**，在 Assets 中下载 `HawTend-v0.0.32-windows.zip`。
 2. **完整解压**到固定文件夹，保留 EXE、DLL 和其他随包文件。
 3. 双击 **`HawTend.exe`**。也可以为它创建桌面快捷方式。
 
